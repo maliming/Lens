@@ -65,6 +65,10 @@ export type SourceDef = {
     modeLabelKey: TKey;
     modeHintKey: TKey;
   };
+  // Set when the CLI deletes its own session files on a schedule. Usage only
+  // counts sessions still on disk, so it says why older days are empty and
+  // links to the setting that keeps them.
+  retention?: { hintKey: TKey; setting: string; docsUrl: string };
 };
 
 // ---------------------------------------------------------------------------
@@ -188,6 +192,11 @@ export const SOURCES: Record<SessionSource, SourceDef> = {
         { value: 'dontAsk',          labelKey: 'termMode.claude.dontAsk' },
         { value: 'bypassPermissions', labelKey: 'termMode.claude.bypassPermissions' },
       ],
+    },
+    retention: {
+      hintKey: 'usage.retentionHint.claude',
+      setting: 'cleanupPeriodDays',
+      docsUrl: 'https://code.claude.com/docs/en/settings-reference#cleanupperioddays',
     },
   },
   codex: {

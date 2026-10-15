@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import type { UsageSummary } from '../types';
 import { fmtTokens, fmtModel, shortCwd } from '../lib/format';
 import { useCurrentSource, getSource } from '../lib/sources';
-import { Zap, Database, Activity, Hourglass, RefreshCw, AlertCircle, Flame, Calendar as CalendarIcon, Trophy } from 'lucide-react';
+import { Zap, Database, Activity, Hourglass, RefreshCw, AlertCircle, Flame, Calendar as CalendarIcon, Trophy, Info } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useTranslation } from '../lib/I18nProvider';
 import { pct } from '../lib/rateLimits';
@@ -99,6 +99,23 @@ export function UsageView({ usage, error, demoMode, isActive = true, onRetry }: 
             </p>
           </div>
         </div>
+
+        {sourceDef.retention && (
+          <p className="flex items-start gap-1.5 -mt-3 mb-6 text-[12px] text-text-muted">
+            <Info className="w-3.5 h-3.5 mt-[2px] flex-shrink-0" />
+            <span>
+              {t(sourceDef.retention.hintKey)}{' '}
+              <button
+                type="button"
+                title={sourceDef.retention.docsUrl}
+                onClick={() => { window.api.openExternal(sourceDef.retention!.docsUrl).catch(() => {}); }}
+                className="font-mono text-[11px] text-accent hover:underline"
+              >
+                {sourceDef.retention.setting}
+              </button>
+            </span>
+          </p>
+        )}
 
         {/* Hero metrics — 3-second account snapshot per v4 brief */}
         <HeroMetrics usage={usage} />
