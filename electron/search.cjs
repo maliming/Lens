@@ -20,7 +20,7 @@ const fsp = fs.promises;
 const path = require('path');
 
 const { PROJECTS_DIR, CODEX_SESSIONS_DIR } = require('./lib/paths.cjs');
-const { MAX_SESSION_FILE_SIZE, forEachJsonlLine } = require('./lib/jsonl.cjs');
+const { MAX_SESSION_FILE_SIZE, forEachJsonlLine, isSessionLogName } = require('./lib/jsonl.cjs');
 const { listClaudeSubagentTranscriptFiles } = require('./lib/claude-subagents.cjs');
 
 // Per-level lstat helper — refuse to follow symlinks so a stray link inside
@@ -73,7 +73,7 @@ async function listSearchTargets(source) {
           let files;
           try { files = await fsp.readdir(dayPath); } catch { continue; }
           for (const f of files) {
-            if (!f.endsWith('.jsonl')) continue;
+            if (!isSessionLogName(f)) continue;
             const fp = path.join(dayPath, f);
             if (!(await isPlainFile(fp))) continue;
             targets.push({ filePath: fp, projectDir: `${y}-${m}-${d}` });
@@ -304,7 +304,7 @@ async function deepSearch(query, source, { signal } = {}) {
             }
           }
         }
-      });
+      }, { maxBytes: DEEP_SEARCH_FILE_SIZE_CAP });
     } catch (e) {
       // A per-file read failure skips that file; an abort ends the walk.
       if (signal?.aborted) throw e;
@@ -340,7 +340,7 @@ async function deepSearch(query, source, { signal } = {}) {
       if (codexMetaId) {
         id = codexMetaId;
       } else {
-        const m = entry.match(/^rollout-.*?-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i);
+        const m = entry.match(/^rollout-.*?-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl(?:\.zst)?$/i);
         if (!m) continue;
         id = m[1];
       }

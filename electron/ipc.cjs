@@ -28,6 +28,7 @@ const {
 } = require('./lib/paths.cjs');
 const { readJsonFileSafe, saveJsonSet } = require('./lib/json-io.cjs');
 const { isInsideBase, ensureInsideAny } = require('./lib/fs-safety.cjs');
+const { isSessionLogName } = require('./lib/jsonl.cjs');
 const { compositeKey } = require('./parsers/shared.cjs');
 const { detectTerminals, detectAiTools } = require('./lib/system-caps.cjs');
 const {
@@ -124,12 +125,13 @@ function registerIpc(deps) {
     // unresolved literal CODEX_SESSIONS_DIR and would mis-route under that
     // setup.
     const real = await ensureInsideAny([PROJECTS_DIR, CODEX_SESSIONS_DIR], filePath);
-    if (!real.endsWith('.jsonl')) throw new Error('Not a session file');
     let realCodexBase = CODEX_SESSIONS_DIR;
     try { realCodexBase = await fsp.realpath(CODEX_SESSIONS_DIR); } catch {}
     if (isInsideBase(real, realCodexBase)) {
+      if (!isSessionLogName(real)) throw new Error('Not a session file');
       return await codex.getCodexSessionMessages(real);
     }
+    if (!real.endsWith('.jsonl')) throw new Error('Not a session file');
     return await claude.getSessionMessages(real);
   });
 

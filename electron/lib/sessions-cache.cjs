@@ -70,7 +70,12 @@ const { normalizeSessionForCache, cacheRevision, isEmptySession } = require('./s
 //     grouping keys on it, and it is the only repository identity that
 //     outlives the working directory — so cached rows have to be re-parsed
 //     rather than left to resolve from a path that may no longer exist.
-const SESSIONS_CACHE_VERSION = 19;
+// v21: Codex `.jsonl.zst` rollouts are scanned, and firstUser skips the
+//     `<environment_context>` / `<recommended_plugins>` blocks Codex injects as
+//     the opening user turn, so rows titled by those blocks need a re-parse.
+//     v20 is skipped: an unreleased build wrote v20 caches with another shape,
+//     and accepting them as current would load rows this parser never wrote.
+const SESSIONS_CACHE_VERSION = 21;
 const LEGACY_SOURCE_CACHE_VERSION = 16;
 const LEGACY_CACHE_VERSION = 15;
 const SESSION_SOURCES = ['claude', 'codex'];

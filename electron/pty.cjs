@@ -26,6 +26,7 @@ const { decodeProjectDir } = require('./parsers/claude.cjs');
 const { PROJECTS_DIR, CODEX_SESSIONS_DIR } = require('./lib/paths.cjs');
 const { sessionCwdCandidates } = require('./lib/session-cwd.cjs');
 const { ensureInside } = require('./lib/fs-safety.cjs');
+const { isSessionLogName } = require('./lib/jsonl.cjs');
 const { isValidSessionId } = require('./lib/shell.cjs');
 const { detectAiTools } = require('./lib/system-caps.cjs');
 
@@ -112,6 +113,7 @@ const SOURCE_ADAPTERS = {
     bin: 'claude',
     root: PROJECTS_DIR,
     readMeta: (parsers, filePath) => parsers.claude.readSessionMetadata(filePath),
+    isSessionFile: (real) => path.extname(real) === '.jsonl',
     resumeId: (meta, real) => path.basename(real, '.jsonl'),
     cwdCandidates: (meta, real) => sessionCwdCandidates(
       meta, path.basename(path.dirname(real)), decodeProjectDir,
@@ -149,6 +151,7 @@ const SOURCE_ADAPTERS = {
     bin: 'codex',
     root: CODEX_SESSIONS_DIR,
     readMeta: (parsers, filePath) => parsers.codex.readCodexSessionMetadata(filePath),
+    isSessionFile: (real) => isSessionLogName(real),
     // The rollout filename is a timestamp, not the conversation id — resuming
     // by it would fail. The id the CLI wants is recorded in the file.
     resumeId: (meta) => meta?.codexId || null,
@@ -279,7 +282,7 @@ function createPtyManager({ getMainWindow, claude, codex }) {
     } catch {
       return { ok: false, error: 'path-rejected' };
     }
-    if (path.extname(real) !== '.jsonl') return { ok: false, error: 'not-a-session' };
+    if (!adapter.isSessionFile(real)) return { ok: false, error: 'not-a-session' };
 
     // Re-attach rather than spawn a second agent against the same session.
     // This is the renderer-reload path: main still has the process, the

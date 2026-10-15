@@ -17,7 +17,12 @@ const fsp = fs.promises;
 const path = require('path');
 
 const { CODEX_SESSIONS_DIR } = require('../lib/paths.cjs');
-const { forEachJsonlLine, MAX_SESSION_FILE_SIZE } = require('../lib/jsonl.cjs');
+const {
+  forEachJsonlLine,
+  MAX_SESSION_FILE_SIZE,
+  isSessionLogName,
+  stripSessionLogExt,
+} = require('../lib/jsonl.cjs');
 const { mapPool } = require('../lib/concurrency.cjs');
 const {
   walkForImages,
@@ -45,6 +50,8 @@ const CODEX_PRELUDE_MARKERS = [
   '## AGENTS.md',
   '<environment_details>',
   '<repository_overview>',
+  '<environment_context>',
+  '<recommended_plugins>',
   'You are operating in a codex session',
 ];
 
@@ -57,6 +64,16 @@ function looksLikeCodexAgentPrelude(text) {
   const dots = (head.match(/\./g) || []).length;
   if (slashes >= 8 && dots / Math.max(slashes, 1) > 0.6) return true;
   return false;
+}
+
+// The Codex IDE extension wraps every prompt in an open-tabs / active-file
+// header and puts what the user actually typed after this heading. That header
+// is a list of paths, so the file-tree check above would discard the whole turn.
+const CODEX_IDE_REQUEST_MARKER = '## My request for Codex:';
+
+function codexUserRequestText(text) {
+  const i = text.lastIndexOf(CODEX_IDE_REQUEST_MARKER);
+  return i >= 0 ? text.slice(i + CODEX_IDE_REQUEST_MARKER.length).trim() : text;
 }
 
 // ===========================================================================
@@ -173,7 +190,7 @@ function createParser({ fileMetaCache, userdata }) {
           // firstUser — an image-only turn strips to empty and falls through
           // to the next real message instead of titling the row `[Image #1]`.
           if (!firstUser) {
-            const clean = stripImagePlaceholders(text);
+            const clean = codexUserRequestText(stripImagePlaceholders(text));
             if (clean && !looksLikeCodexAgentPrelude(clean)) {
               firstUser = clean;
             }
@@ -287,7 +304,7 @@ function createParser({ fileMetaCache, userdata }) {
           const entries = await readDir(dayPath);
           if (!entries) continue;
           for (const entry of entries) {
-            if (!entry.endsWith('.jsonl')) continue;
+            if (!isSessionLogName(entry)) continue;
             const filePath = path.join(dayPath, entry);
             let lst;
             try { lst = await fsp.lstat(filePath); }
@@ -312,10 +329,10 @@ function createParser({ fileMetaCache, userdata }) {
   }
 
   async function buildCodexSession({ filePath, entry }) {
-    // The filename matches: rollout-<ISO-ts>-<uuid>.jsonl. Extract the
+    // The filename matches: rollout-<ISO-ts>-<uuid>.jsonl[.zst]. Extract the
     // trailing uuid as session id (used for `codex resume <id>`).
-    const m = entry.match(/^rollout-.*?-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i);
-    const sessionId = m ? m[1] : entry.replace(/\.jsonl$/, '');
+    const m = entry.match(/^rollout-.*?-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl(?:\.zst)?$/i);
+    const sessionId = m ? m[1] : stripSessionLogExt(entry);
     try {
       const meta = await readCodexSessionMetadata(filePath);
       // Use the in-file id if present (more authoritative) but fall back to
@@ -455,7 +472,7 @@ function createParser({ fileMetaCache, userdata }) {
           usage: null,
         });
       }
-    });
+    }, { maxBytes: MAX_SESSION_FILE_SIZE });
     return capSessionImages(messages);
   }
 
