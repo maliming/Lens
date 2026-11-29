@@ -13,7 +13,7 @@ npm install
 npm run dev          # Vite (http://localhost:5173) + Electron in parallel
 npm run typecheck    # tsc --noEmit (run before any commit)
 npm run check:i18n   # scripts/check-i18n.mjs — diffs each locale vs en
-npm run build        # typecheck + Vite build → dist/  (does NOT package)
+npm run build        # typecheck + check:i18n + Vite build → dist/  (does NOT package)
 npm run preview      # run Electron against built dist/
 
 npm run dist:mac     # release/Lens-<ver>-(arm64|x64).zip
@@ -24,7 +24,7 @@ npm run build:icon   # regenerate build/icon.{icns,ico,png} from icon.svg
 DEMO_BUILD=1 npm run dist:mac   # screenshot-ready build with fake data forced on
 ```
 
-There are no tests and no linter configured. `npm run build` runs `tsc --noEmit && vite build`. **`npm run check:i18n` is NOT in build** — running it reveals real gaps (non-English locales miss ~200 keys each); wire to CI only after you've committed to translating, otherwise it'll fail every build.
+There are no tests and no linter configured. `npm run build` runs `tsc --noEmit`, then `check:i18n`, then `vite build`, so a locale missing or carrying an extra key fails the build — and every `dist:*` script, including the release workflow.
 
 Renderer hot-reloads under `npm run dev`. **Main-process edits (`electron/main.cjs`) require a full restart** — there is no main-process reload. Session cache manifests (`sessions-cache-claude.json` / `sessions-cache-codex.json`, plus bounded shards when a source exceeds the single-file limit) under the platform userData directory survive across restarts. Parser/cache schema changes require a versioned migration in `electron/lib/sessions-cache.cjs`; do not rely on manually deleting caches.
 

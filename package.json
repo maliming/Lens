@@ -14,7 +14,7 @@
     "dev": "concurrently -k -n vite,electron -c blue,magenta \"npm:dev:vite\" \"npm:dev:electron\"",
     "typecheck": "tsc --noEmit",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node scripts/check-i18n.mjs && vite build",
     "build:icon": "node build/build-icon.mjs",
     "preview": "electron .",
     "start": "npm run dev",
