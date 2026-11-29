@@ -19,6 +19,7 @@ import type { TKey } from '../lib/i18n';
 import { hasLiveTerminal, subscribeTerminals, terminalCount, terminalsSignature } from '../lib/terminals';
 import { showError } from '../lib/errorToast';
 import { isDemoModeOn } from '../lib/demoMode';
+import { useTrailingInset } from '../lib/trailingInset';
 
 type Props = {
   items: SessionMeta[];
@@ -79,6 +80,7 @@ export function SessionList({ items, projectChoices, sessions, favorites, exclud
   // The text box renders from `queryDraft` so every character appears at once;
   // `filters.query` — what actually filters — trails it by QUERY_DEBOUNCE_MS.
   const [queryDraft, setQueryDraft] = useState(filters.query);
+  const [searchTrailingRef, searchTrailingInset] = useTrailingInset();
   const committedQueryRef = useRef(filters.query);
   const queryTimerRef = useRef<number | null>(null);
   // Read at commit time rather than captured, so a debounced commit that lands
@@ -172,10 +174,12 @@ export function SessionList({ items, projectChoices, sessions, favorites, exclud
               if (e.key === 'Escape') setQuery('', true);
             }}
             placeholder={t('list.searchPlaceholder')}
-            className="w-full pl-9 pr-20 h-10 bg-surface border border-border-soft rounded-[11px] text-[13px] outline-none focus:border-accent focus:ring-1 focus:ring-accent placeholder:text-text-muted"
+            style={{ paddingRight: searchTrailingInset || undefined }}
+            className="w-full pl-9 pr-3 h-10 bg-surface border border-border-soft rounded-[11px] text-[13px] outline-none focus:border-accent focus:ring-1 focus:ring-accent placeholder:text-text-muted"
           />
           {queryDraft ? (
             <Button
+              ref={searchTrailingRef}
               variant="icon"
               onClick={() => setQuery('', true)}
               title={t('common.clear')}
@@ -184,7 +188,7 @@ export function SessionList({ items, projectChoices, sessions, favorites, exclud
               <X className="w-3.5 h-3.5" />
             </Button>
           ) : (
-            <Surface kind="kbd" as="kbd" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] px-1.5 py-0.5 rounded bg-muted border border-border-soft text-text-muted font-mono">{kbdShortcut('K')}</Surface>
+            <Surface ref={searchTrailingRef} kind="kbd" as="kbd" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] px-1.5 py-0.5 rounded bg-muted border border-border-soft text-text-muted font-mono">{kbdShortcut('K')}</Surface>
           )}
         </div>
 

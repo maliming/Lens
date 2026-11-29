@@ -21,6 +21,7 @@ import { useDisplayPrefs, type DisplayPrefs } from '../lib/displayPrefs';
 import { useAppPrefs } from '../lib/appPrefs';
 import { useSystemCapabilities } from '../lib/systemCapabilities';
 import { showError } from '../lib/errorToast';
+import { useTrailingInset } from '../lib/trailingInset';
 import { Button, Surface, TextInput, useSkinClass } from '../ui';
 
 // Initial render is sized to comfortably fill a default-sized viewport in
@@ -131,6 +132,7 @@ export function SessionDetail({ session, messages, loading, refreshing, favorite
   const [prefs, setPrefs] = useDisplayPrefs();
   const [appPrefs] = useAppPrefs();
   const [localSearch, setLocalSearch] = useState('');
+  const [searchTrailingRef, searchTrailingInset] = useTrailingInset();
   // Total <mark> count + 0-based index of the currently focused one. We collect
   // marks by walking scrollRef in a useLayoutEffect (every time the search
   // query / visible message set / mode changes) so prev/next can step through
@@ -835,10 +837,11 @@ export function SessionDetail({ session, messages, loading, refreshing, favorite
               }
             }}
             placeholder={t('detail.searchPlaceholder')}
-            className="w-full pl-9 pr-40 py-2 bg-surface border border-border-soft rounded-lg text-[13px] outline-none focus:border-accent focus:ring-1 focus:ring-accent placeholder:text-text-muted"
+            style={{ paddingRight: searchTrailingInset || undefined }}
+            className="w-full pl-9 pr-3 py-2 bg-surface border border-border-soft rounded-lg text-[13px] outline-none focus:border-accent focus:ring-1 focus:ring-accent placeholder:text-text-muted"
           />
           {localSearch && (
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            <div ref={searchTrailingRef} className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
               <Surface kind="counter" as="span" className="text-[11px] text-text-muted tabular-nums px-1 min-w-[3.5rem] text-right">
                 {matchTotal > 0
                   ? t('detail.search.matchCounter', { cur: matchIdx + 1, total: matchTotal })

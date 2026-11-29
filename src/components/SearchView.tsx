@@ -13,6 +13,7 @@ import { Button, Surface, TextInput } from '../ui';
 import type { SessionMeta } from '../types';
 import type { TKey } from '../lib/i18n';
 import { showError } from '../lib/errorToast';
+import { useTrailingInset } from '../lib/trailingInset';
 
 type TimeFilter = 'all' | 'today' | '7' | '30' | 'year';
 type Sort = 'relevance' | 'recent' | 'oldest' | 'tokens' | 'messages';
@@ -108,6 +109,7 @@ export function SearchView({ sessions, favorites, excluded, loading = false, onS
   const { t } = useTranslation();
   const [currentSource, setCurrentSource] = useCurrentSource();
   const [query, setQuery] = useState('');
+  const [trailingRef, trailingInset] = useTrailingInset();
   const [submitted, setSubmitted] = useState('');
   const [project, setProject] = useState('');
   // Default to last 7 days — Search is for recall, not exhaustive browsing.
@@ -509,9 +511,10 @@ export function SearchView({ sessions, favorites, excluded, loading = false, onS
               onChange={e => setQuery(e.target.value)}
               onKeyDown={e => { if (e.key === 'Escape' && deepLoading) { e.preventDefault(); cancelDeep(); } }}
               placeholder={t('search.placeholder')}
-              className="w-full pl-10 pr-44 h-11 bg-surface border border-border rounded-xl text-[14px] outline-none focus:border-accent transition"
+              style={{ paddingRight: trailingInset || undefined }}
+              className="w-full pl-10 pr-3 h-11 bg-surface border border-border rounded-xl text-[14px] outline-none focus:border-accent transition"
             />
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+            <div ref={trailingRef} className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               {query && (
                 <Button variant="icon" type="button" onClick={() => {
                   abandonDeep();
